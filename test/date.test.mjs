@@ -35,6 +35,20 @@ test('文章から単日・期間を読み取り、日付以外の時刻を除�
   assert.throws(() => parseInput('会議は14:00から', settings, today), /読み取れません/);
 });
 
+test('行頭の箇条書き番号を除いて単日や期間を読み取る', () => {
+  const single = parseInput('12月20日(日)', settings, today);
+  for (const input of [
+    '①12月20日(日)', '㊿ 12月20日(日)', '1.12月20日(日)', '予定\n　１２． １２月２０日（日）',
+  ]) {
+    assert.deepEqual(parseInput(input, settings, today), single, input);
+  }
+  const period = '12/20(日) ～ 24(木) [4営業日]';
+  assert.deepEqual(parseInput('1. ' + period, settings, today), parseInput(period, settings, today));
+  assert.throws(() => parseInput('①12月20日(月)', settings, today), /日曜日/);
+  assert.throws(() => parseInput('①12月20日\n2. 12月24日', settings, today), /複数/);
+  assert.throws(() => parseInput('1. 締切', settings, today), /読み取れません/);
+});
+
 test('うるう年・改元日・曜日と終了日の不一致を検証する', () => {
   assert.equal(dateKey(parseInput('2024/02/29(木)', settings).start), '2024-02-29');
   for (const [input, error] of [

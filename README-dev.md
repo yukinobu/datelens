@@ -22,6 +22,7 @@ node build.mjs
 | `update-holidays.mjs` | 内閣府の CSV から `data/holidays.json` を生成する |
 | `build.mjs` | 設定を検証し、JSON と日付処理を HTML に埋め込む |
 | `test/date.test.mjs` | `node:test` で日付処理を検証するテスト |
+| `test/update-holidays.test.mjs` | 祝日CSVの読み込みと更新失敗時のファイル保持を検証するテスト |
 
 再ビルドすると `dist/datelens.html` は上書きされます。組織の休業日や臨時営業日を配布時の初期設定に含める場合は `data/organization.json` を編集してください。
 

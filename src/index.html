@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>DateLens</title>
+  <script type="application/json" id="organization">
+<!-- ORGANIZATION -->
+  </script>
+  <script type="application/json" id="holidays">
+<!-- HOLIDAYS -->
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+      color: #211e35;
+      background: #f5f4fb;
+      --muted: #59546d;
+      --border: #ddd9ea;
+      --accent: #5233ad;
+      --red: #a22c3b;
+      --blue: #205fa5;
+      --selection: #ebe2ff;
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1190px; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { margin-bottom: 1.5rem; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.055em; line-height: 1.1; }
+    h2 { font-size: 1.1rem; }
+    header p { color: var(--muted); margin-top: .5rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.25rem; align-items: start; }
+    .panel { background: white; border: 1px solid var(--border); border-radius: 1.25rem; padding: clamp(.875rem, 3vw, 1.625rem); }
+    .converter, .controls { display: grid; gap: 1rem; }
+    .controls { gap: .8rem; }
+    .field { display: grid; gap: .35rem; }
+    label, .field-heading { font-weight: 650; }
+    textarea, select, button { font: inherit; color: inherit; }
+    textarea, select {
+      width: 100%; border: 1px solid #a6a0b9; border-radius: .55rem; padding: .65rem .75rem;
+      background: white; line-height: 1.5;
+    }
+    textarea { resize: vertical; }
+    textarea::placeholder { color: var(--muted); }
+    :focus-visible { outline: 3px solid #7759cc; outline-offset: 3px; }
+    .check { display: flex; align-items: start; gap: .55rem; font-weight: 450; line-height: 1.5; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; margin: .17rem 0 0; flex: none; }
+    .error { color: var(--red); font-size: .9rem; overflow-wrap: anywhere; }
+    .error:empty, .copy-status:empty { display: none; }
+    [aria-invalid="true"] { border-color: var(--red); }
+    .result { background: #f7f5fc; border-radius: .75rem; padding: .9rem; }
+    .result textarea { margin: .45rem 0; font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; border-radius: .55rem; border: 1px solid var(--border); background: white; padding: .48rem .7rem; }
+    button:hover:not(:disabled) { background: #f0ebff; }
+    button:disabled { cursor: default; opacity: .5; }
+    #copy { background: var(--accent); border-color: var(--accent); color: white; font-weight: 650; }
+    #copy:hover:not(:disabled) { background: #41288a; }
+    .copy-status, .business { color: var(--muted); font-size: .9rem; }
+    .copy-status { margin-top: .55rem; }
+    .business { margin-top: .4rem; }
+    .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .calendar-head h2 { text-align: center; }
+    .month-button { min-width: 2.65rem; min-height: 2.65rem; }
+    .range-jump { display: flex; gap: .5rem; justify-content: center; margin-top: .65rem; font-size: .85rem; }
+    table { width: 100%; table-layout: fixed; border-spacing: .18rem; margin-top: .75rem; }
+    th { height: 2rem; color: var(--muted); font-size: .84rem; font-weight: 650; }
+    td { padding: .2rem .1rem; height: clamp(2.4rem, 6vw, 3.3rem); text-align: center; border-radius: .4rem; font-variant-numeric: tabular-nums; }
+    td.selected { background: var(--selection); }
+    td.start, td.end { box-shadow: inset 0 0 0 2px #8863d2; font-weight: 700; }
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    .day-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .69rem; font-weight: 500; }
+    .legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .95rem; font-size: .78rem; color: var(--muted); }
+    .legend .selected { background: var(--selection); border-radius: .25rem; padding: 0 .3rem; color: #402579; }
+    [hidden] { display: none !important; }
+    @media (max-width: 780px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>DateLens</h1>
+      <p>日付変換と営業日カレンダー</p>
+    </header>
+    <div class="layout">
+      <section class="panel converter" aria-label="日付変換">
+        <div class="field">
+          <label for="input">日付または期間</label>
+          <textarea id="input" rows="3" spellcheck="false" aria-describedby="error"
+            placeholder="2026/12/20(日) ～ 2026/12/24(木)"></textarea>
+          <p id="error" class="error" role="status"></p>
+        </div>
+        <div class="controls">
+          <div class="field">
+            <label for="format">出力の書式</label>
+            <select id="format">
+              <option value="slash">西暦・スラッシュ区切り</option>
+              <option value="hyphen">西暦・ハイフン区切り</option>
+              <option value="japanese">和暦</option>
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" id="weekday" checked>曜日を付ける</label>
+          <label class="check"><input type="checkbox" id="replace">祝日・休業日は曜日を『祝』『休』に置き換える</label>
+          <div class="controls" id="period-options" hidden>
+            <div class="field">
+              <label for="abbreviation">終了日の表し方</label>
+              <select id="abbreviation">
+                <option value="none">年月日をすべて表示</option>
+                <option value="year">同じ年を省略</option>
+                <option value="month">同じ年月を省略</option>
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" id="with-business-days">営業日数を付ける</label>
+          </div>
+        </div>
+        <div class="result">
+          <label for="output">変換結果</label>
+          <p id="business" class="business" aria-live="polite" hidden></p>
+          <textarea id="output" rows="2" readonly></textarea>
+          <button id="copy" type="button" disabled>コピー</button>
+          <p id="copy-status" class="copy-status" role="status"></p>
+        </div>
+      </section>
+      <section class="panel" aria-label="カレンダー">
+        <div class="calendar-head">
+          <button type="button" class="month-button" id="previous" aria-label="前月">←</button>
+          <h2 id="month" aria-live="polite"></h2>
+          <button type="button" class="month-button" id="next" aria-label="翌月">→</button>
+        </div>
+        <div class="range-jump" id="range-jump" hidden>
+          <button type="button" id="start-month">開始月</button>
+          <button type="button" id="end-month">終了月</button>
+        </div>
+        <table aria-labelledby="month">
+          <thead><tr>
+            <th scope="col" class="red">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th>
+            <th scope="col">木</th><th scope="col">金</th><th scope="col" class="blue">土</th>
+          </tr></thead>
+          <tbody id="days"></tbody>
+        </table>
+        <p class="legend"><span class="selected">選択した日付・期間</span><span class="red">日曜・祝日・休業日</span><span class="blue">土曜</span></p>
+      </section>
+    </div>
+    <noscript>DateLens を使うには JavaScript を有効にしてください。</noscript>
+  </main>
+  <script type="module">
+<!-- DATE -->
+
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+const error = document.getElementById('error');
+const format = document.getElementById('format');
+const weekday = document.getElementById('weekday');
+const replace = document.getElementById('replace');
+const periodOptions = document.getElementById('period-options');
+const abbreviation = document.getElementById('abbreviation');
+const withBusinessDays = document.getElementById('with-business-days');
+const business = document.getElementById('business');
+const copy = document.getElementById('copy');
+const copyStatus = document.getElementById('copy-status');
+const monthHeading = document.getElementById('month');
+const days = document.getElementById('days');
+const previous = document.getElementById('previous');
+const next = document.getElementById('next');
+const rangeJump = document.getElementById('range-jump');
+const startMonth = document.getElementById('start-month');
+const endMonth = document.getElementById('end-month');
+
+let settings;
+let selection;
+const today = new Date();
+let visibleMonth = civilDate(today.getFullYear(), today.getMonth() + 1, 1);
+
+function renderCalendar() {
+  const year = visibleMonth.getUTCFullYear();
+  const month = visibleMonth.getUTCMonth() + 1;
+  const firstWeekday = visibleMonth.getUTCDay();
+  const lastDate = civilDate(year, month + 1, 0).getUTCDate();
+  monthHeading.textContent = `${year}年${month}月`;
+  previous.disabled = year === 1 && month === 1;
+  next.disabled = year === 9999 && month === 12;
+  rangeJump.hidden = !selection?.end ||
+    dateKey(selection.start).slice(0, 7) === dateKey(selection.end).slice(0, 7);
+  days.replaceChildren();
+  for (let row = 0; row < 6; row++) {
+    const week = days.insertRow();
+    for (let column = 0; column < 7; column++) {
+      const cell = week.insertCell();
+      const number = row * 7 + column + 1 - firstWeekday;
+      if (number < 1 || number > lastDate) continue;
+      const day = civilDate(year, month, number);
+      const info = calendarDay(day, settings);
+      const selected = selection && day >= selection.start && day <= (selection.end ?? selection.start);
+      cell.textContent = number;
+      if (info.color) cell.classList.add(info.color);
+      if (selected) cell.classList.add('selected');
+      if (+day === +selection?.start) cell.classList.add('start');
+      if (+day === +selection?.end) cell.classList.add('end');
+      cell.setAttribute('aria-label', [
+        `${year}年${month}月${number}日 ${weekdays[day.getUTCDay()]}曜日`,
+        info.name, selected && '選択範囲',
+      ].filter(Boolean).join('、'));
+      if (info.name) {
+        const name = document.createElement('span');
+        name.className = 'day-name';
+        name.textContent = info.name;
+        cell.append(name);
+        cell.title = info.name;
+      }
+    }
+  }
+}
+
+function showMonth(day) {
+  visibleMonth = civilDate(day.getUTCFullYear(), day.getUTCMonth() + 1, 1);
+  renderCalendar();
+}
+
+function renderResult() {
+  output.value = '';
+  copy.disabled = true;
+  copyStatus.textContent = '';
+  replace.disabled = !weekday.checked;
+  periodOptions.hidden = !selection?.end;
+  business.hidden = !selection?.end;
+  if (!selection) return;
+  error.textContent = '';
+  if (selection.end) {
+    const { businessDays } = selection;
+    business.textContent = businessDays === null ? '営業日数は未確定です（祝日データ未登録）。' : `${businessDays}営業日`;
+    withBusinessDays.disabled = businessDays === null;
+  }
+  try {
+    output.value = formatResult(selection, settings, {
+      format: format.value, withWeekday: weekday.checked, replaceWeekday: replace.checked,
+      abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
+    });
+    copy.disabled = false;
+  } catch (failure) {
+    error.textContent = failure.message;
+  }
+}
+
+function readInput() {
+  selection = undefined;
+  error.textContent = '';
+  input.removeAttribute('aria-invalid');
+  if (input.value.trim()) {
+    try {
+      selection = parseInput(input.value, settings);
+      showMonth(selection.start);
+    } catch (failure) {
+      input.setAttribute('aria-invalid', 'true');
+      error.textContent = failure.message;
+    }
+  }
+  if (!selection) renderCalendar();
+  renderResult();
+}
+
+function shiftMonth(offset) {
+  showMonth(civilDate(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1 + offset, 1));
+}
+
+function readConfig(id) {
+  try {
+    return JSON.parse(document.getElementById(id).textContent);
+  } catch {
+    throw new Error(`${id}のJSONを読み込めません。カンマや引用符を確認してください。`);
+  }
+}
+
+try {
+  const organization = readConfig('organization');
+  const holidays = readConfig('holidays');
+  validateSettings(organization, holidays);
+  settings = { organization, holidays };
+  input.addEventListener('input', readInput);
+  for (const control of [format, weekday, replace, abbreviation, withBusinessDays]) {
+    control.addEventListener('change', renderResult);
+  }
+  previous.addEventListener('click', () => shiftMonth(-1));
+  next.addEventListener('click', () => shiftMonth(1));
+  startMonth.addEventListener('click', () => showMonth(selection.start));
+  endMonth.addEventListener('click', () => showMonth(selection.end));
+  copy.addEventListener('click', async () => {
+    const value = output.value;
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      if (output.value === value) copyStatus.textContent = 'コピーしました。';
+    } catch {
+      if (output.value !== value) return;
+      output.focus();
+      output.select();
+      copyStatus.textContent = document.execCommand('copy') ? 'コピーしました。' : '選択した変換結果を手動でコピーしてください。';
+    }
+  });
+  readInput();
+} catch (failure) {
+  error.textContent = `設定エラー。 ${failure.message}`;
+  input.readOnly = true;
+  for (const control of [format, weekday, replace, previous, next]) control.disabled = true;
+}
+  </script>
+</body>
+</html>

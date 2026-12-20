@@ -118,3 +118,33 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |
 
 ブラウザーでの手動確認は未実施。
+
+## 配布用 HTML の外部参照を検査するテストの初回実行
+
+- 検証日時（日本時間） 2026/12/20(日) 15:51
+- DateLens のバージョンは未採番
+- 対象は `Merge branch 'docs/organization-settings'`（AuthorDate `2026-12-20T15:37:54+09:00`、補助情報 `61a51fc`）に静的チェックを追加した作業ツリー
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test` と `node --test --experimental-test-isolation=none` | 既存の6件は成功。新しいテストは、同期の子プロセス起動が `EPERM` になり HTML の検査前に失敗 |
+| 一時ディレクトリで `node build.mjs` を実行 | 生成成功 |
+| 生成した `dist/datelens.html` の SHA-256 | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |
+
+## 配布用 HTML の外部参照を検査するテストの再実行
+
+- 検証日時（日本時間） 2026/12/20(日) 15:53
+- DateLens のバージョンは未採番
+- 対象は `test: [AI]配布用HTMLの静的検査と初回の失敗を記録する`（AuthorDate `2026-12-20T15:52:17+09:00`、補助情報 `d025734`）からビルドの起動を非同期にした作業ツリー
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test` と `node --test --experimental-test-isolation=none` | 3ファイル・7件すべて成功 |
+| 一時ディレクトリで CSP を削除・緩和し、HTML のリソース参照・自動転送と CSS の `@import`・`url()` を個別に追加 | 8ケースすべてで意図した検査が失敗 |
+| ページ内アンカーと、外部参照に似た文字列を含む組織設定で実行 | どちらも成功。テスト実行前後で既存の配布用 HTML は同一 |
+| 一時ディレクトリで `node build.mjs` を実行 | 生成成功 |
+| 生成した `dist/datelens.html` の SHA-256 | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |
+
+ブラウザーでの手動確認は未実施。

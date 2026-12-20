@@ -231,6 +231,7 @@ let selection;
 let drag;
 let monthTimer;
 let resultRevision = 0;
+let compactWithWeekday = false;
 const now = new Date();
 const today = civilDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 let visibleMonth = civilDate(today.getUTCFullYear(), today.getUTCMonth() + 1, 1);
@@ -317,7 +318,9 @@ function renderResult() {
     if (selection) {
       try {
         row.output.value = formatResult(selection, settings, {
-          format: row.format, withWeekday: weekday.checked, replaceWeekday: replace.checked,
+          format: row.format,
+          withWeekday: row.format === 'compact' ? compactWithWeekday : weekday.checked,
+          replaceWeekday: replace.checked,
           abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
         });
         row.copy.disabled = false;
@@ -468,7 +471,11 @@ try {
     resizeTextarea(input);
     for (const { output } of results) resizeTextarea(output);
   });
-  for (const control of [weekday, replace, abbreviation, withBusinessDays]) {
+  weekday.addEventListener('change', () => {
+    compactWithWeekday = weekday.checked;
+    renderResult();
+  });
+  for (const control of [replace, abbreviation, withBusinessDays]) {
     control.addEventListener('change', renderResult);
   }
   previous.addEventListener('click', () => shiftMonth(-1));

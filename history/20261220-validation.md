@@ -118,3 +118,16 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |
 
 ブラウザーでの手動確認は未実施。
+
+## 配布用 HTML の外部参照を検査するテストの初回実行
+
+- 検証日時（日本時間） 2026/12/20(日) 15:51
+- DateLens のバージョンは未採番
+- 対象は `Merge branch 'docs/organization-settings'`（AuthorDate `2026-12-20T15:37:54+09:00`、補助情報 `61a51fc`）に静的チェックを追加した作業ツリー
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test` と `node --test --experimental-test-isolation=none` | 既存の6件は成功。新しいテストは、同期の子プロセス起動が `EPERM` になり HTML の検査前に失敗 |
+| 一時ディレクトリで `node build.mjs` を実行 | 生成成功 |
+| 生成した `dist/datelens.html` の SHA-256 | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |

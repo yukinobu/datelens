@@ -44,7 +44,7 @@
       width: 100%; border: 1px solid #a6a0b9; border-radius: .55rem; padding: .65rem .75rem;
       background: white; line-height: 1.5;
     }
-    textarea { resize: vertical; }
+    #input { max-height: 11rem; resize: none; }
     textarea::placeholder { color: var(--muted); }
     :focus-visible { outline: 3px solid #7759cc; outline-offset: 3px; }
     .check { display: flex; align-items: start; gap: .55rem; font-weight: 450; line-height: 1.5; }
@@ -109,8 +109,8 @@
       <section class="panel converter" aria-label="日付変換">
         <div class="field">
           <label for="input">日付または期間</label>
-          <textarea id="input" rows="3" spellcheck="false" aria-describedby="error"
-            placeholder="2026/12/20(日) ～ 2026/12/24(木)"></textarea>
+          <textarea id="input" rows="1" spellcheck="false" aria-describedby="error"
+            placeholder="2026/12/20(日)"></textarea>
           <p id="error" class="error" role="status"></p>
         </div>
         <div class="controls">
@@ -302,7 +302,16 @@ function renderResult() {
   }
 }
 
+function resizeInput() {
+  input.style.overflowY = 'hidden';
+  input.style.height = '';
+  const borderHeight = input.offsetHeight - input.clientHeight;
+  input.style.height = `${input.scrollHeight + borderHeight}px`;
+  input.style.overflowY = '';
+}
+
 function readInput(jumpToStart = true) {
+  resizeInput();
   selection = undefined;
   error.textContent = '';
   input.removeAttribute('aria-invalid');
@@ -428,6 +437,7 @@ try {
   validateSettings(organization, holidays);
   settings = { organization, holidays };
   input.addEventListener('input', () => readInput());
+  window.addEventListener('resize', resizeInput);
   for (const control of [weekday, replace, abbreviation, withBusinessDays]) {
     control.addEventListener('change', renderResult);
   }

@@ -218,3 +218,20 @@ Chromium は初回に実行環境の制限で起動できず、許可を得て�
 | `sha256sum dist/datelens.html` | `4b890ccf5a6530f6edb26119ee9283b9229cff817304ea671f89ebc5fa1e4e6c` |
 
 Chromium 以外のブラウザーとモバイル実機は未検証。
+
+## カレンダーの今日の表示
+
+- 検証日時（日本時間） 2026/12/20(日) 17:01
+- DateLens のバージョンは未採番
+- 対象は `Merge branch 'feat/compact-date-output'`（AuthorDate `2026-12-20T16:58:22+09:00`、補助情報 `b82c86f`）に今日の表示を追加した作業ツリー
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4、Chromium 158.0.8127.0 (ヘッドレス)
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test --experimental-test-isolation=none` | 10件すべて成功 |
+| `node build.mjs` | `dist/datelens.html` を生成 |
+| Playwright で配布用 HTML をオフラインで開く | 緑の「今日」ラベル、`aria-current`、祝日名と日付の赤字、別の日付・期間を選んだときの表示、前月・翌月への移動を確認。画面幅320pxで横スクロールはなく、外部リクエストは0件 |
+| 同じ時刻に東京とロサンゼルスで開く | 東京では2027/01/01、ロサンゼルスでは2026/12/31に「今日」を表示 |
+| `sha256sum dist/datelens.html` | `9fe2bfccd8839bbaeb3884ebb1004c2297dd0055693879a842eabe207c1ccae5` |
+
+Chromium は実行環境の制限で起動できなかったため、許可を得て再実行した。Chromium 以外のブラウザーとモバイル実機は未検証。

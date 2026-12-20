@@ -109,6 +109,10 @@
     td.start, td.end { box-shadow: inset 0 0 0 2px #8863d2; font-weight: 700; }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
+    .today-label {
+      justify-self: center; padding: 0 .25em; border-radius: .3rem;
+      color: white; background: #126451; font-size: .75rem; font-weight: 700;
+    }
     .day-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .69rem; font-weight: 500; }
     .legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .95rem; font-size: .78rem; color: var(--muted); }
     .legend .selected { background: var(--selection); border-radius: .25rem; padding: 0 .3rem; color: #402579; }
@@ -263,6 +267,13 @@ function renderCalendar() {
         `${year}年${month}月${number}日 ${weekdays[day.getUTCDay()]}曜日`,
         info.name,
       ].filter(Boolean).join('、'));
+      if (day.getTime() === today.getTime()) {
+        button.setAttribute('aria-current', 'date');
+        const label = document.createElement('span');
+        label.className = 'today-label';
+        label.textContent = '今日';
+        button.append(label);
+      }
       if (info.name) {
         const name = document.createElement('span');
         name.className = 'day-name';

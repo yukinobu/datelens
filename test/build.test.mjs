@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 test('配布用HTMLのCSPは外部通信を許可せず、HTMLとCSSに外部参照がない', async (t) => {
   const folder = await mkdtemp(join(tmpdir(), 'datelens-build-'));
@@ -12,7 +13,7 @@ test('配布用HTMLのCSPは外部通信を許可せず、HTMLとCSSに外部参
   await Promise.all(['src', 'data'].map((name) =>
     cp(new URL(`../${name}/`, import.meta.url), join(folder, name), { recursive: true })));
   const build = fileURLToPath(new URL('../build.mjs', import.meta.url));
-  execFileSync(process.execPath, [build], { cwd: folder });
+  await promisify(execFile)(process.execPath, [build], { cwd: folder });
   const html = await readFile(join(folder, 'dist/datelens.html'), 'utf8');
 
   // shortcut: 生成したHTMLの定型構造を検査する。任意のHTMLを検査する場合はパーサーを使う。

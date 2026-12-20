@@ -53,12 +53,22 @@
     .error:empty, .copy-status:empty { display: none; }
     [aria-invalid="true"] { border-color: var(--red); }
     .result { background: #f7f5fc; border-radius: .75rem; padding: .9rem; }
-    .result textarea { margin: .45rem 0; font-variant-numeric: tabular-nums; }
+    .result-list { display: grid; gap: .75rem; margin-top: .65rem; }
+    .result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; }
+    .result-row label, .result-row .error { grid-column: 1 / -1; font-size: .85rem; }
+    .result-row textarea { resize: none; font-variant-numeric: tabular-nums; }
     button { cursor: pointer; border-radius: .55rem; border: 1px solid var(--border); background: white; padding: .48rem .7rem; }
     button:hover:not(:disabled) { background: #f0ebff; }
     button:disabled { cursor: default; opacity: .5; }
-    #copy { background: var(--accent); border-color: var(--accent); color: white; font-weight: 650; }
-    #copy:hover:not(:disabled) { background: #41288a; }
+    .copy { align-self: start; display: grid; place-items: center; width: 2.65rem; height: 2.65rem; color: var(--accent); }
+    .copy-icon { position: relative; width: 1.1rem; height: 1.1rem; }
+    .copy-icon::before, .copy-icon::after {
+      content: ''; position: absolute; width: .7rem; height: .8rem; border: 1.5px solid; border-radius: .17rem;
+    }
+    .copy-icon::before { top: 0; right: 0; }
+    .copy-icon::after { bottom: 0; left: 0; background: white; }
+    .copied .copy-icon::before { content: '✓'; position: static; font-weight: 700; border: 0; }
+    .copied .copy-icon::after { display: none; }
     .copy-status, .business { color: var(--muted); font-size: .9rem; }
     .copy-status { margin-top: .55rem; }
     .business { margin-top: .4rem; }
@@ -68,7 +78,13 @@
     .range-jump { display: flex; gap: .5rem; justify-content: center; margin-top: .65rem; font-size: .85rem; }
     table { width: 100%; table-layout: fixed; border-spacing: .18rem; margin-top: .75rem; }
     th { height: 2rem; color: var(--muted); font-size: .84rem; font-weight: 650; }
-    td { padding: .2rem .1rem; height: clamp(2.4rem, 6vw, 3.3rem); text-align: center; border-radius: .4rem; font-variant-numeric: tabular-nums; }
+    td { padding: 0; height: clamp(2.4rem, 6vw, 3.3rem); text-align: center; border-radius: .4rem; font-variant-numeric: tabular-nums; }
+    .calendar-day {
+      display: grid; place-content: center; grid-template-columns: minmax(0, 1fr);
+      width: 100%; height: 100%; padding: .2rem .1rem; border: 0; background: transparent;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .calendar-day:focus-visible { outline-offset: -3px; }
     td.selected { background: var(--selection); }
     td.start, td.end { box-shadow: inset 0 0 0 2px #8863d2; font-weight: 700; }
     .red { color: var(--red); }
@@ -76,6 +92,7 @@
     .day-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .69rem; font-weight: 500; }
     .legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .95rem; font-size: .78rem; color: var(--muted); }
     .legend .selected { background: var(--selection); border-radius: .25rem; padding: 0 .3rem; color: #402579; }
+    .calendar-help { margin-top: .6rem; font-size: .8rem; color: var(--muted); }
     [hidden] { display: none !important; }
     @media (max-width: 780px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -97,16 +114,8 @@
           <p id="error" class="error" role="status"></p>
         </div>
         <div class="controls">
-          <div class="field">
-            <label for="format">出力の書式</label>
-            <select id="format">
-              <option value="slash">西暦・スラッシュ区切り</option>
-              <option value="hyphen">西暦・ハイフン区切り</option>
-              <option value="japanese">和暦</option>
-            </select>
-          </div>
           <label class="check"><input type="checkbox" id="weekday" checked>曜日を付ける</label>
-          <label class="check"><input type="checkbox" id="replace">祝日・休業日は曜日を『祝』『休』に置き換える</label>
+          <label class="check"><input type="checkbox" id="replace" checked>祝日・休業日は曜日を『祝』『休』に置き換える</label>
           <div class="controls" id="period-options" hidden>
             <div class="field">
               <label for="abbreviation">終了日の表し方</label>
@@ -119,13 +128,29 @@
             <label class="check"><input type="checkbox" id="with-business-days">営業日数を付ける</label>
           </div>
         </div>
-        <div class="result">
-          <label for="output">変換結果</label>
+        <section class="result" aria-labelledby="result-heading">
+          <h2 id="result-heading">変換結果</h2>
           <p id="business" class="business" aria-live="polite" hidden></p>
-          <textarea id="output" rows="2" readonly></textarea>
-          <button id="copy" type="button" disabled>コピー</button>
+          <div class="result-list">
+            <div class="result-row" data-format="slash">
+              <label for="output-slash">西暦・スラッシュ区切り</label>
+              <textarea id="output-slash" rows="2" readonly></textarea>
+              <button class="copy" type="button" aria-label="西暦・スラッシュ区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
+            </div>
+            <div class="result-row" data-format="hyphen">
+              <label for="output-hyphen">西暦・ハイフン区切り</label>
+              <textarea id="output-hyphen" rows="2" readonly></textarea>
+              <button class="copy" type="button" aria-label="西暦・ハイフン区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
+            </div>
+            <div class="result-row" data-format="japanese">
+              <label for="output-japanese">和暦</label>
+              <textarea id="output-japanese" rows="2" aria-describedby="japanese-error" readonly></textarea>
+              <button class="copy" type="button" aria-label="和暦をコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
+              <p id="japanese-error" class="error" role="status"></p>
+            </div>
+          </div>
           <p id="copy-status" class="copy-status" role="status"></p>
-        </div>
+        </section>
       </section>
       <section class="panel" aria-label="カレンダー">
         <div class="calendar-head">
@@ -145,6 +170,7 @@
           <tbody id="days"></tbody>
         </table>
         <p class="legend"><span class="selected">選択した日付・期間</span><span class="red">日曜・祝日・休業日</span><span class="blue">土曜</span></p>
+        <p class="calendar-help">日付を選ぶか、開始日から終了日までドラッグしてください。前月・翌月ボタンにドラッグしたまま重ねると月を移動できます。</p>
       </section>
     </div>
     <noscript>DateLens を使うには JavaScript を有効にしてください。</noscript>
@@ -153,16 +179,19 @@
 <!-- DATE -->
 
 const input = document.getElementById('input');
-const output = document.getElementById('output');
 const error = document.getElementById('error');
-const format = document.getElementById('format');
 const weekday = document.getElementById('weekday');
 const replace = document.getElementById('replace');
 const periodOptions = document.getElementById('period-options');
 const abbreviation = document.getElementById('abbreviation');
 const withBusinessDays = document.getElementById('with-business-days');
 const business = document.getElementById('business');
-const copy = document.getElementById('copy');
+const results = [...document.querySelectorAll('.result-row')].map((row) => ({
+  format: row.dataset.format,
+  output: row.querySelector('textarea'),
+  copy: row.querySelector('button'),
+  error: row.querySelector('.error'),
+}));
 const copyStatus = document.getElementById('copy-status');
 const monthHeading = document.getElementById('month');
 const days = document.getElementById('days');
@@ -174,6 +203,9 @@ const endMonth = document.getElementById('end-month');
 
 let settings;
 let selection;
+let drag;
+let monthTimer;
+let resultRevision = 0;
 const today = new Date();
 let visibleMonth = civilDate(today.getFullYear(), today.getMonth() + 1, 1);
 
@@ -185,8 +217,6 @@ function renderCalendar() {
   monthHeading.textContent = `${year}年${month}月`;
   previous.disabled = year === 1 && month === 1;
   next.disabled = year === 9999 && month === 12;
-  rangeJump.hidden = !selection?.end ||
-    dateKey(selection.start).slice(0, 7) === dateKey(selection.end).slice(0, 7);
   days.replaceChildren();
   for (let row = 0; row < 6; row++) {
     const week = days.insertRow();
@@ -196,24 +226,42 @@ function renderCalendar() {
       if (number < 1 || number > lastDate) continue;
       const day = civilDate(year, month, number);
       const info = calendarDay(day, settings);
-      const selected = selection && day >= selection.start && day <= (selection.end ?? selection.start);
-      cell.textContent = number;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'calendar-day';
+      button.dataset.date = dateKey(day);
+      button.textContent = number;
       if (info.color) cell.classList.add(info.color);
-      if (selected) cell.classList.add('selected');
-      if (+day === +selection?.start) cell.classList.add('start');
-      if (+day === +selection?.end) cell.classList.add('end');
-      cell.setAttribute('aria-label', [
+      button.setAttribute('aria-label', [
         `${year}年${month}月${number}日 ${weekdays[day.getUTCDay()]}曜日`,
-        info.name, selected && '選択範囲',
+        info.name,
       ].filter(Boolean).join('、'));
       if (info.name) {
         const name = document.createElement('span');
         name.className = 'day-name';
         name.textContent = info.name;
-        cell.append(name);
-        cell.title = info.name;
+        button.append(name);
+        button.title = info.name;
       }
+      cell.append(button);
     }
+  }
+  renderSelection();
+}
+
+function renderSelection() {
+  const start = drag ? Math.min(drag.anchor, drag.end) : +selection?.start;
+  const end = drag ? Math.max(drag.anchor, drag.end) : +(selection?.end ?? selection?.start);
+  rangeJump.hidden = !selection?.end ||
+    dateKey(selection.start).slice(0, 7) === dateKey(selection.end).slice(0, 7);
+  for (const button of days.querySelectorAll('.calendar-day')) {
+    const day = +new Date(button.dataset.date);
+    const selected = day >= start && day <= end;
+    const cell = button.parentElement;
+    cell.classList.toggle('selected', selected);
+    cell.classList.toggle('start', day === start);
+    cell.classList.toggle('end', day === end && (drag ? start !== end : Boolean(selection?.end)));
+    button.setAttribute('aria-pressed', String(selected));
   }
 }
 
@@ -223,49 +271,146 @@ function showMonth(day) {
 }
 
 function renderResult() {
-  output.value = '';
-  copy.disabled = true;
+  resultRevision++;
   copyStatus.textContent = '';
   replace.disabled = !weekday.checked;
   periodOptions.hidden = !selection?.end;
   business.hidden = !selection?.end;
-  if (!selection) return;
-  error.textContent = '';
-  if (selection.end) {
+  if (selection) error.textContent = '';
+  if (selection?.end) {
     const { businessDays } = selection;
     business.textContent = businessDays === null ? '営業日数は未確定です（祝日データ未登録）。' : `${businessDays}営業日`;
     withBusinessDays.disabled = businessDays === null;
   }
-  try {
-    output.value = formatResult(selection, settings, {
-      format: format.value, withWeekday: weekday.checked, replaceWeekday: replace.checked,
-      abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
-    });
-    copy.disabled = false;
-  } catch (failure) {
-    error.textContent = failure.message;
+  for (const row of results) {
+    row.output.value = '';
+    row.copy.disabled = true;
+    clearTimeout(row.copyTimer);
+    row.copy.classList.remove('copied');
+    if (row.error) row.error.textContent = '';
+    if (!selection) continue;
+    try {
+      row.output.value = formatResult(selection, settings, {
+        format: row.format, withWeekday: weekday.checked, replaceWeekday: replace.checked,
+        abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
+      });
+      row.copy.disabled = false;
+    } catch (failure) {
+      (row.error ?? error).textContent = failure.message;
+    }
   }
 }
 
-function readInput() {
+function readInput(jumpToStart = true) {
   selection = undefined;
   error.textContent = '';
   input.removeAttribute('aria-invalid');
   if (input.value.trim()) {
     try {
       selection = parseInput(input.value, settings);
-      showMonth(selection.start);
     } catch (failure) {
       input.setAttribute('aria-invalid', 'true');
       error.textContent = failure.message;
     }
   }
-  if (!selection) renderCalendar();
+  if (selection && jumpToStart) showMonth(selection.start);
+  else renderSelection();
   renderResult();
 }
 
 function shiftMonth(offset) {
   showMonth(civilDate(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1 + offset, 1));
+}
+
+function selectCalendarDates(anchor, day) {
+  const start = new Date(Math.min(anchor, day));
+  const end = anchor === day ? null : new Date(Math.max(anchor, day));
+  input.value = formatResult({ start, end }, settings, {
+    format: 'slash', withWeekday: true, abbreviation: 'none',
+  });
+  readInput(false);
+}
+
+function beginDrag(event) {
+  const button = event.target.closest('.calendar-day');
+  if (!button || event.button !== 0 || !event.isPrimary || drag) return;
+  event.preventDefault();
+  button.focus({ preventScroll: true });
+  const day = +new Date(button.dataset.date);
+  drag = {
+    pointer: event.pointerId,
+    anchor: event.shiftKey && selection ? +selection.start : day,
+    end: day,
+    origin: visibleMonth,
+    arrow: null,
+  };
+  days.setPointerCapture(event.pointerId);
+  renderSelection();
+}
+
+function dragTarget(event) {
+  // Pointer capture keeps the events on the calendar even when the pointer is over a month button.
+  return document.elementFromPoint(event.clientX, event.clientY);
+}
+
+function moveDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  const target = dragTarget(event);
+  const day = target?.closest('.calendar-day');
+  if (day && +new Date(day.dataset.date) !== drag.end) {
+    drag.end = +new Date(day.dataset.date);
+    renderSelection();
+  }
+  const arrow = target?.closest('.month-button') ?? null;
+  if (arrow === drag.arrow) return;
+  clearTimeout(monthTimer);
+  drag.arrow = arrow;
+  if (!arrow || arrow.disabled) return;
+  monthTimer = setTimeout(() => {
+    const direction = arrow === previous ? -1 : 1;
+    const month = civilDate(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1 + direction, 1);
+    drag.end = direction === 1 ? +month : +civilDate(month.getUTCFullYear(), month.getUTCMonth() + 2, 0);
+    showMonth(month);
+  }, 500);
+}
+
+function endDrag(button) {
+  const { pointer, anchor, origin } = drag;
+  drag = undefined;
+  clearTimeout(monthTimer);
+  if (days.hasPointerCapture(pointer)) days.releasePointerCapture(pointer);
+  if (button) {
+    selectCalendarDates(anchor, +new Date(button.dataset.date));
+    button.focus({ preventScroll: true });
+  } else {
+    showMonth(origin);
+  }
+}
+
+async function copyResult(row) {
+  const value = row.output.value;
+  if (!value) return;
+  const revision = resultRevision;
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (resultRevision !== revision) return;
+    row.output.focus();
+    row.output.select();
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+  }
+  if (resultRevision !== revision) return;
+  copyStatus.textContent = copied ? 'コピーしました。' : '選択した変換結果を手動でコピーしてください。';
+  if (copied) {
+    clearTimeout(row.copyTimer);
+    row.copy.classList.add('copied');
+    row.copyTimer = setTimeout(() => row.copy.classList.remove('copied'), 1500);
+  }
 }
 
 function readConfig(id) {
@@ -281,32 +426,40 @@ try {
   const holidays = readConfig('holidays');
   validateSettings(organization, holidays);
   settings = { organization, holidays };
-  input.addEventListener('input', readInput);
-  for (const control of [format, weekday, replace, abbreviation, withBusinessDays]) {
+  input.addEventListener('input', () => readInput());
+  for (const control of [weekday, replace, abbreviation, withBusinessDays]) {
     control.addEventListener('change', renderResult);
   }
   previous.addEventListener('click', () => shiftMonth(-1));
   next.addEventListener('click', () => shiftMonth(1));
   startMonth.addEventListener('click', () => showMonth(selection.start));
   endMonth.addEventListener('click', () => showMonth(selection.end));
-  copy.addEventListener('click', async () => {
-    const value = output.value;
-    if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      if (output.value === value) copyStatus.textContent = 'コピーしました。';
-    } catch {
-      if (output.value !== value) return;
-      output.focus();
-      output.select();
-      copyStatus.textContent = document.execCommand('copy') ? 'コピーしました。' : '選択した変換結果を手動でコピーしてください。';
-    }
+  for (const row of results) row.copy.addEventListener('click', () => copyResult(row));
+  days.addEventListener('pointerdown', beginDrag);
+  days.addEventListener('pointermove', moveDrag);
+  days.addEventListener('pointerup', (event) => {
+    if (drag?.pointer === event.pointerId) endDrag(dragTarget(event)?.closest('.calendar-day'));
   });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    days.addEventListener(type, (event) => {
+      if (drag?.pointer === event.pointerId) endDrag();
+    });
+  }
+  days.addEventListener('click', (event) => {
+    const button = event.target.closest('.calendar-day');
+    if (!button || event.detail !== 0) return;
+    const day = +new Date(button.dataset.date);
+    selectCalendarDates(event.shiftKey && selection ? +selection.start : day, day);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && drag) endDrag();
+  });
+  renderCalendar();
   readInput();
 } catch (failure) {
   error.textContent = `設定エラー。 ${failure.message}`;
   input.readOnly = true;
-  for (const control of [format, weekday, replace, previous, next]) control.disabled = true;
+  for (const control of [weekday, replace, previous, next]) control.disabled = true;
 }
   </script>
 </body>

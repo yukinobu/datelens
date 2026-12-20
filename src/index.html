@@ -44,7 +44,8 @@
       width: 100%; border: 1px solid #a6a0b9; border-radius: .55rem; padding: .65rem .75rem;
       background: white; line-height: 1.5;
     }
-    textarea { resize: vertical; }
+    textarea { resize: none; overflow-y: hidden; }
+    #input { max-height: 11rem; }
     textarea::placeholder { color: var(--muted); }
     :focus-visible { outline: 3px solid #7759cc; outline-offset: 3px; }
     .check { display: flex; align-items: start; gap: .55rem; font-weight: 450; line-height: 1.5; }
@@ -56,7 +57,7 @@
     .result-list { display: grid; gap: .75rem; margin-top: .65rem; }
     .result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; }
     .result-row label, .result-row .error { grid-column: 1 / -1; font-size: .85rem; }
-    .result-row textarea { resize: none; font-variant-numeric: tabular-nums; }
+    .result-row textarea { font-variant-numeric: tabular-nums; }
     button { cursor: pointer; border-radius: .55rem; border: 1px solid var(--border); background: white; padding: .48rem .7rem; }
     button:hover:not(:disabled) { background: #f0ebff; }
     button:disabled { cursor: default; opacity: .5; }
@@ -109,8 +110,8 @@
       <section class="panel converter" aria-label="日付変換">
         <div class="field">
           <label for="input">日付または期間</label>
-          <textarea id="input" rows="3" spellcheck="false" aria-describedby="error"
-            placeholder="2026/12/20(日) ～ 2026/12/24(木)"></textarea>
+          <textarea id="input" rows="1" spellcheck="false" aria-describedby="error"
+            placeholder="2026/12/20(日)"></textarea>
           <p id="error" class="error" role="status"></p>
         </div>
         <div class="controls">
@@ -134,17 +135,17 @@
           <div class="result-list">
             <div class="result-row" data-format="slash">
               <label for="output-slash">西暦・スラッシュ区切り</label>
-              <textarea id="output-slash" rows="2" readonly></textarea>
+              <textarea id="output-slash" rows="1" readonly></textarea>
               <button class="copy" type="button" aria-label="西暦・スラッシュ区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
             </div>
             <div class="result-row" data-format="hyphen">
               <label for="output-hyphen">西暦・ハイフン区切り</label>
-              <textarea id="output-hyphen" rows="2" readonly></textarea>
+              <textarea id="output-hyphen" rows="1" readonly></textarea>
               <button class="copy" type="button" aria-label="西暦・ハイフン区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
             </div>
             <div class="result-row" data-format="japanese">
               <label for="output-japanese">和暦</label>
-              <textarea id="output-japanese" rows="2" aria-describedby="japanese-error" readonly></textarea>
+              <textarea id="output-japanese" rows="1" aria-describedby="japanese-error" readonly></textarea>
               <button class="copy" type="button" aria-label="和暦をコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
               <p id="japanese-error" class="error" role="status"></p>
             </div>
@@ -289,20 +290,31 @@ function renderResult() {
     clearTimeout(row.copyTimer);
     row.copy.classList.remove('copied');
     if (row.error) row.error.textContent = '';
-    if (!selection) continue;
-    try {
-      row.output.value = formatResult(selection, settings, {
-        format: row.format, withWeekday: weekday.checked, replaceWeekday: replace.checked,
-        abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
-      });
-      row.copy.disabled = false;
-    } catch (failure) {
-      (row.error ?? error).textContent = failure.message;
+    if (selection) {
+      try {
+        row.output.value = formatResult(selection, settings, {
+          format: row.format, withWeekday: weekday.checked, replaceWeekday: replace.checked,
+          abbreviation: abbreviation.value, withBusinessDays: withBusinessDays.checked,
+        });
+        row.copy.disabled = false;
+      } catch (failure) {
+        (row.error ?? error).textContent = failure.message;
+      }
     }
+    resizeTextarea(row.output);
   }
 }
 
+function resizeTextarea(textarea) {
+  textarea.style.overflowY = 'hidden';
+  textarea.style.height = '';
+  const borderHeight = textarea.offsetHeight - textarea.clientHeight;
+  textarea.style.height = `${textarea.scrollHeight + borderHeight}px`;
+  textarea.style.overflowY = '';
+}
+
 function readInput(jumpToStart = true) {
+  resizeTextarea(input);
   selection = undefined;
   error.textContent = '';
   input.removeAttribute('aria-invalid');
@@ -428,6 +440,10 @@ try {
   validateSettings(organization, holidays);
   settings = { organization, holidays };
   input.addEventListener('input', () => readInput());
+  window.addEventListener('resize', () => {
+    resizeTextarea(input);
+    for (const { output } of results) resizeTextarea(output);
+  });
   for (const control of [weekday, replace, abbreviation, withBusinessDays]) {
     control.addEventListener('change', renderResult);
   }

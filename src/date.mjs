@@ -112,7 +112,8 @@ function countBusinessDays(start, end, settings) {
 }
 
 export function parseInput(input, settings, now = new Date()) {
-  const text = input.normalize('NFKC');
+  // 丸数字は NFKC で通常の数字になるため、先に箇条書き番号を除く。
+  const text = input.replace(/^[^\S\r\n]*(?:[⓪①-⑳㉑-㉟㊱-㊿]|[0-9０-９]+[.．])/gmu, '').normalize('NFKC');
   const matches = [...text.matchAll(tokens)];
   const dates = matches.filter(({ groups }) => groups.date);
   const notes = matches.filter(({ groups }) => groups.count);

@@ -200,3 +200,21 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `0ca8babe0c9cc6fe7109dffe45428db8b36a9bb022f4f38f4ece918327608525` |
 
 Chromium は初回に実行環境の制限で起動できず、許可を得て再実行した。Chromium 以外のブラウザーと実機のモバイル表示は未検証。
+
+## 区切りなしの出力の初期表示と期間表記
+
+- 検証日時（日本時間） 2026/12/20(日) 16:52〜16:54
+- DateLens のバージョンは未採番
+- 実装の AuthorDate は `2026-12-20T16:54:13+09:00`、件名は `feat: [AI]区切りなしの日付を短い期間表記で出力する`（補助情報 `7063992`）
+- 修正前のテストの AuthorDate は `2026-12-20T16:52:39+09:00`、件名は `test: [AI]区切りなしの期間をハイフンでつなぐケースを追加する`（補助情報 `c39a57b`）
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4、Chromium 158.0.8127.0 (ヘッドレス)
+
+| 実行内容 | 結果 |
+| --- | --- |
+| 修正前に `node --test --experimental-test-isolation=none test/date.test.mjs` を実行 | 波ダッシュが出力されたため、日付テスト8件のうち期間表記の1件が失敗 |
+| 修正後に `node --test` と `node --test --experimental-test-isolation=none` を実行 | 3ファイル・10件すべて成功 |
+| `node build.mjs` | `dist/datelens.html` を生成 |
+| Chromium で配布用 HTML をオフラインで開く | 初期表示と再読み込み、曜日の再チェック、祝日の置き換え、終了日の省略、曜日あり・なしの期間のコピーと貼り戻しを確認。外部リクエストは0件 |
+| `sha256sum dist/datelens.html` | `4b890ccf5a6530f6edb26119ee9283b9229cff817304ea671f89ebc5fa1e4e6c` |
+
+Chromium 以外のブラウザーとモバイル実機は未検証。

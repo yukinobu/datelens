@@ -11,6 +11,7 @@ const dateLabel = { format: 'slash', withWeekday: true, abbreviation: 'none' };
 test('文章から単日・期間を読み取り、日付以外の時刻を除く', () => {
   for (const [input, start, end] of [
     ['提出期限は2026/12/20(日)です。', '2026-12-20'],
+    ['2026年の提出期限は12月20日です。', '2026-12-20'],
     ['締切は20です。', '2026-08-20'],
     ['会議は20日 14時から', '2026-08-20'],
     ['会議は20日 14:00から', '2026-08-20'],
@@ -54,6 +55,35 @@ test('箇条書き番号を除いて単日や期間を読み取る', () => {
   assert.throws(() => parseInput('1. 締切', settings, today), /読み取れません/);
 });
 
+test('区切りなしの年月日と月日を読み取り、日付と曜日を検証する', () => {
+  for (const [input, expected] of [
+    ['20240229(木)', '2024-02-29'],
+    ['予定：１．１２２０（日）', '2026-12-20'],
+    ['締切は20261220.', '2026-12-20'],
+    ['締切は0101.', '2026-01-01'],
+  ]) {
+    const result = parseInput(input, settings, today);
+    assert.equal(dateKey(result.start), expected, input);
+    assert.equal(formatResult(result, settings, { format: 'compact' }), expected.replaceAll('-', ''), input);
+  }
+  for (const [input, error] of [
+    ['20260229', /存在しません/], ['0229', /存在しません/], ['20261220(月)', /日曜日/],
+    ['122', /読み取れません/], ['202612200', /読み取れません/],
+  ]) {
+    assert.throws(() => parseInput(input, settings, today), error, input);
+  }
+});
+
+test('区切りなしの日付を期間に使い、終了日の年を開始日から補う', () => {
+  const expected = parseInput('2026/12/20 ～ 24', settings, today);
+  for (const input of ['1220-1224', '1220-24', '12-20-1224', '1220-2026-12-24', '20261220-20261224']) {
+    assert.deepEqual(parseInput(input, settings, today), expected, input);
+  }
+  assert.equal(dateKey(parseInput('1220-12-24', settings, today).start), '1220-12-24');
+  assert.equal(dateKey(parseInput('20251220～1224', settings, today).end), '2025-12-24');
+  assert.equal(dateKey(parseInput('20261231－20270104', settings, today).end), '2027-01-04');
+});
+
 test('うるう年・改元日・曜日と終了日の不一致を検証する', () => {
   assert.equal(dateKey(parseInput('2024/02/29(木)', settings).start), '2024-02-29');
   for (const [input, error] of [
@@ -82,6 +112,9 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
   for (const [options, value] of [
     [{ abbreviation: 'none', withWeekday: false }, '2026/12/20 ～ 2026/12/24'],
     [{ abbreviation: 'year', format: 'hyphen', withBusinessDays: true }, '2026-12-20(日) ～ 12-24(木) [4営業日]'],
+    [{ abbreviation: 'none', format: 'compact', withWeekday: false }, '20261220 ～ 20261224'],
+    [{ abbreviation: 'year', format: 'compact', withBusinessDays: true }, '20261220(日) ～ 1224(木) [4営業日]'],
+    [{ abbreviation: 'month', format: 'compact' }, '20261220(日) ～ 24(木)'],
     [{ abbreviation: 'month' }, input],
     [{ abbreviation: 'month', format: 'japanese' }, '令和8年12月20日(日) ～ 24日(木)'],
   ]) {

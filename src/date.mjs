@@ -11,7 +11,16 @@ const eras = [
 
 const eraNames = eras.map(([name]) => name).join('|');
 const timePattern = String.raw`\d{1,2}(?::\d{2}(?::\d{2})?|時(?:\s*\d{1,2}分)?(?:\s*\d{1,2}秒)?)`;
-const datePattern = String.raw`(?:${eraNames})(?:元|\d+)年\d+月\d+日|\d{4}年\d+月\d+日|\d{4}/\d+(?:/\d+)?|\d{4}-\d+(?:-\d+)?|\d+月\d+日|\d{1,2}[/-]\d+|\d+日|\d{1,2}`;
+const compactPattern = String.raw`(?:\d{4})?\d{4}(?!\d)`;
+const listNumber = new RegExp(String.raw`(?<!\d|\d[./:-])(?!${compactPattern}\.)\d+\.`, 'g');
+const datePattern = [
+  String.raw`(?:${eraNames})(?:元|\d+)年\d+月\d+日|\d{4}年\d+月\d+日`,
+  String.raw`\d{4}/\d+(?:/\d+)?|\d{4}-\d{1,2}-\d+`,
+  // ハイフンの後ろが日付として読める桁数なら、期間の区切りにできるようにする。
+  String.raw`\d{4}-(?!\d{1,2}(?!\d)|${compactPattern})\d+(?:-\d+)?`,
+  String.raw`\d+月\d+日|\d{1,2}(?:/|-(?!${compactPattern}))\d+|\d+日`,
+  String.raw`${compactPattern}(?!年)|\d{1,2}`,
+].join('|');
 const tokens = new RegExp(
   String.raw`(?<time>(?<![\d/])(?:${timePattern})(?!\d))|\[(?<count>\d+)営業日\]|(?<![\d/])(?<date>${datePattern})(?![\d/])(?:\s*\((?<label>[日月火水木金土祝休])\))?`, 'gu'
 );
@@ -55,6 +64,12 @@ function parseDate(value, base) {
     }
     return result;
   }
+  const year = base.getUTCFullYear();
+  const compact = /^(?:(\d{4}))?(\d{2})(\d{2})$/.exec(value);
+  if (compact) {
+    const [, fullYear, month, day] = compact;
+    return checkedDate(Number(fullYear ?? year), Number(month), Number(day));
+  }
   const fields = value.replace(/日$/, '').split(/[\/年月-]/);
   if (fields.at(-1).length > 2 ||
       (fields.length === 3 && fields[1].length > 2) ||
@@ -63,7 +78,6 @@ function parseDate(value, base) {
   }
   const parts = fields.map(Number);
   if (parts.length === 3) return checkedDate(...parts);
-  const year = base.getUTCFullYear();
   if (parts.length === 2) return checkedDate(year, ...parts);
   return checkedDate(year, base.getUTCMonth() + 1, parts[0]);
 }
@@ -114,7 +128,7 @@ function countBusinessDays(start, end, settings) {
 export function parseInput(input, settings, now = new Date()) {
   // 丸数字は NFKC で通常の数字になるため、先に空白へ置き換える。
   const text = input.replace(/[⓪①-⑳㉑-㉟㊱-㊿]/gu, ' ').normalize('NFKC')
-    .replace(/(?<!\d|\d[./:-])\d+\./g, ' ');
+    .replace(listNumber, ' ');
   const matches = [...text.matchAll(tokens)];
   const dates = matches.filter(({ groups }) => groups.date);
   const notes = matches.filter(({ groups }) => groups.count);
@@ -161,7 +175,7 @@ export function formatResult({ start, end, businessDays }, settings, options) {
         (omitMonth ? '' : `${Number(month)}月`) + `${Number(date)}日`;
     } else {
       value = [!omitYear && year, !omitMonth && month, date].filter(Boolean)
-        .join(format === 'hyphen' ? '-' : '/');
+        .join(format === 'compact' ? '' : format === 'hyphen' ? '-' : '/');
     }
     if (!withWeekday) return value;
     const label = replaceWeekday ? calendarDay(day, settings).label : weekdays[day.getUTCDay()];

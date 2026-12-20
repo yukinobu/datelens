@@ -182,3 +182,21 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `5cc2ccbdd4ca46524f53e863cdd8ec786175d7357203278f483af9f9a4da83bd` |
 
 ブラウザーでの手動確認は未実施。
+
+## 区切りなしの日付書式
+
+- 検証日時（日本時間） 2026/12/20(日) 16:46〜16:50
+- DateLens のバージョンは未採番
+- 実装の AuthorDate は `2026-12-20T16:50:19+09:00`、件名は `feat: [AI]区切りなしの日付書式の入出力に対応する`（補助情報 `35cf4a3`）
+- 修正前のテストの AuthorDate は `2026-12-20T16:46:54+09:00`、件名は `test: [AI]区切りなしの日付書式の入出力テストを追加する`（補助情報 `9254409`）
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4、Chromium 158.0.8127.0 (ヘッドレス)
+
+| 実行内容 | 結果 |
+| --- | --- |
+| 修正前に `node --test --experimental-test-isolation=none test/date.test.mjs` を実行 | 8件のうち区切りなしの単日、期間、出力を検証する3件が失敗 |
+| 修正後に `node --test` と `node --test --experimental-test-isolation=none` を実行 | 3ファイル・10件すべて成功 |
+| `node build.mjs` | `dist/datelens.html` を生成 |
+| Chromium で配布用 HTML をオフラインで開く | 入力、4書式の出力、曜日と終了日の省略、営業日数、幅390pxでの表示、コピーと貼り戻し、無効な入力を確認。外部リクエストは0件 |
+| `sha256sum dist/datelens.html` | `0ca8babe0c9cc6fe7109dffe45428db8b36a9bb022f4f38f4ece918327608525` |
+
+Chromium は初回に実行環境の制限で起動できず、許可を得て再実行した。Chromium 以外のブラウザーと実機のモバイル表示は未検証。

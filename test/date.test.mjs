@@ -112,9 +112,10 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
   for (const [options, value] of [
     [{ abbreviation: 'none', withWeekday: false }, '2026/12/20 ～ 2026/12/24'],
     [{ abbreviation: 'year', format: 'hyphen', withBusinessDays: true }, '2026-12-20(日) ～ 12-24(木) [4営業日]'],
-    [{ abbreviation: 'none', format: 'compact', withWeekday: false }, '20261220 ～ 20261224'],
-    [{ abbreviation: 'year', format: 'compact', withBusinessDays: true }, '20261220(日) ～ 1224(木) [4営業日]'],
-    [{ abbreviation: 'month', format: 'compact' }, '20261220(日) ～ 24(木)'],
+    [{ abbreviation: 'none', format: 'compact', withWeekday: false }, '20261220-20261224'],
+    [{ abbreviation: 'year', format: 'compact', withBusinessDays: true }, '20261220(日)-1224(木) [4営業日]'],
+    [{ abbreviation: 'month', format: 'compact', withWeekday: false }, '20261220-24'],
+    [{ abbreviation: 'month', format: 'compact' }, '20261220(日)-24(木)'],
     [{ abbreviation: 'month' }, input],
     [{ abbreviation: 'month', format: 'japanese' }, '令和8年12月20日(日) ～ 24日(木)'],
   ]) {

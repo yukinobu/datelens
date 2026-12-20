@@ -46,3 +46,21 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `1c21429ff4dda5a5075ba326d4c6c5089687abc6b8869015846cb26b159bca51` |
 
 Firefox、Safari、実機のモバイルブラウザーは未検証。
+
+## 今日の日付と終了日の表し方の初期値
+
+- 検証日時（日本時間） 2026/12/20(日) 14:43
+- DateLens のバージョンは未採番
+- 対象コミットの AuthorDate は `2026-12-20T14:43:32+09:00`
+- 件名は `feat: [AI]起動時に今日の日付を入力し終了日の年月を省略する`（補助情報 `14f4d93`）
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js 26.15.1、Chromium 158.0.8127.0 (ヘッドレス)
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test --test-isolation=none` | 6件すべて成功 |
+| `node build.mjs` | `dist/datelens.html` を生成 |
+| Chromiumで時刻を `2027-01-01T00:30:00Z` に固定してHTMLを開く | 東京では2027/01/01(金)、ロサンゼルスでは2026/12/31(木)が入力・選択され、3書式の結果が表示された |
+| Chromiumで期間を入力する | 同じ年月の省略、年をまたぐ場合の年の表示、「年月日をすべて表示」への切り替えを確認 |
+| `sha256sum dist/datelens.html` | `2145285b43aff62042fa85ee734af1eec436c875a67e6fb0101faaa555f86a97` |
+
+Firefox、Safari、実機のモバイルブラウザーは未検証。

@@ -122,7 +122,7 @@
               <select id="abbreviation">
                 <option value="none">年月日をすべて表示</option>
                 <option value="year">同じ年を省略</option>
-                <option value="month">同じ年月を省略</option>
+                <option value="month" selected>同じ年月を省略</option>
               </select>
             </div>
             <label class="check"><input type="checkbox" id="with-business-days">営業日数を付ける</label>
@@ -206,8 +206,9 @@ let selection;
 let drag;
 let monthTimer;
 let resultRevision = 0;
-const today = new Date();
-let visibleMonth = civilDate(today.getFullYear(), today.getMonth() + 1, 1);
+const now = new Date();
+const today = civilDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+let visibleMonth = civilDate(today.getUTCFullYear(), today.getUTCMonth() + 1, 1);
 
 function renderCalendar() {
   const year = visibleMonth.getUTCFullYear();
@@ -455,7 +456,7 @@ try {
     if (event.key === 'Escape' && drag) endDrag();
   });
   renderCalendar();
-  readInput();
+  selectCalendarDates(+today, +today);
 } catch (failure) {
   error.textContent = `設定エラー。 ${failure.message}`;
   input.readOnly = true;

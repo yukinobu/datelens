@@ -101,3 +101,20 @@ Firefox、Safari、実機のモバイルブラウザーは未検証。
 | `sha256sum dist/datelens.html` | `53b48aea779a408cfba1032c38095ae577ac25bd7f34b39d54088d3b247743ce` |
 
 Firefox、Safari、実機のモバイルブラウザーは未検証。
+
+## 組織設定の記入例
+
+- 検証日時（日本時間） 2026/12/20(日) 15:09
+- DateLens のバージョンは未採番
+- 対象は `Merge branch 'feat/compact-date-input'`（AuthorDate `2026-12-20T14:56:58+09:00`、補助情報 `2bb83f7`）に組織設定の案内を追加した作業ツリー
+- 検証環境は Ubuntu 24.04.5 LTS (x86_64)、Node.js v22.23.4
+
+| 実行内容 | 結果 |
+| --- | --- |
+| `node --test` | 日付処理と祝日更新の2ファイルが成功 |
+| `node --test --experimental-test-isolation=none` | 6件すべて成功 |
+| `node build.mjs` | `dist/datelens.html` を生成 |
+| Node.js で生成済み HTML と README の設定を確認 | コメントは組織設定欄の直前にあり、初期設定と記入例を検証できた。HTML と README の例は一致し、23日は休業日、26日は営業日になった |
+| `sha256sum dist/datelens.html` | `90edeb49ad7e5008bc88af6ec206c8c779290d4edcb13a9eff238aad0b93e457` |
+
+ブラウザーでの手動確認は未実施。

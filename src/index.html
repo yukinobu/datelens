@@ -5,6 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>DateLens</title>
+  <!-- 組織の休業日と臨時営業日の設定
+    下の JSON の "closed" に休業日、"open" に臨時営業日を登録します。
+    実在する日付を西暦4桁、月日各2桁の "YYYY-MM-DD" で書き、空でない表示名を指定します。
+    日付と表示名は半角の二重引用符で囲み、複数の登録は半角のカンマで区切ります。
+    各グループの最後の項目には末尾のカンマを付けません。登録がないグループは {} にします。
+    同じ日付は "closed" と "open" の片方だけに登録できます。
+
+    記入例
+    {
+      "closed": {
+        "2026-12-23": "創立記念日"
+      },
+      "open": {
+        "2026-12-26": "臨時営業日"
+      }
+    }
+
+    UTF-8 で保存してブラウザーで再読み込みすると反映されます。
+  -->
   <script type="application/json" id="organization">
 <!-- ORGANIZATION -->
   </script>

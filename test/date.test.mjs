@@ -96,9 +96,9 @@ test('うるう年・改元日・曜日と終了日の不一致を検証する',
     assert.throws(() => parseInput(input, settings), error);
   }
   const period = parseInput('平成31年4月30日 ～ 令和元年5月1日', settings);
-  assert.equal(formatResult(period, settings, dateLabel), '2019/04/30(火) ～ 2019/05/01(水)');
+  assert.equal(formatResult(period, settings, dateLabel), '2019/04/30(火)～2019/05/01(水)');
   assert.equal(formatResult(period, settings, { ...dateLabel, format: 'japanese', abbreviation: 'month' }),
-    '平成31年4月30日(火) ～ 令和元年5月1日(水)');
+    '平成31年4月30日(火)～令和元年5月1日(水)');
   assert.equal(formatResult(parseInput('2026/12/20(日)', settings), settings, { ...dateLabel, format: 'japanese' }),
     '令和8年12月20日(日)');
 });
@@ -110,14 +110,14 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
   assert.equal(parseInput('2026/09/18(金) ～ 2026/09/24(木)', settings).businessDays, 2);
   assert.equal(parseInput('2026/12/26(土) ～ 2026/12/26(土)', settings).businessDays, 0);
   for (const [options, value] of [
-    [{ abbreviation: 'none', withWeekday: false }, '2026/12/20 ～ 2026/12/24'],
-    [{ abbreviation: 'year', format: 'hyphen', withBusinessDays: true }, '2026-12-20(日) ～ 12-24(木) [4営業日]'],
+    [{ abbreviation: 'none', withWeekday: false }, '2026/12/20～2026/12/24'],
+    [{ abbreviation: 'year', format: 'hyphen', withBusinessDays: true }, '2026-12-20(日)～12-24(木) [4営業日]'],
     [{ abbreviation: 'none', format: 'compact', withWeekday: false }, '20261220-20261224'],
     [{ abbreviation: 'year', format: 'compact', withBusinessDays: true }, '20261220(日)-1224(木) [4営業日]'],
     [{ abbreviation: 'month', format: 'compact', withWeekday: false }, '20261220-24'],
     [{ abbreviation: 'month', format: 'compact' }, '20261220(日)-24(木)'],
-    [{ abbreviation: 'month' }, input],
-    [{ abbreviation: 'month', format: 'japanese' }, '令和8年12月20日(日) ～ 24日(木)'],
+    [{ abbreviation: 'month' }, '2026/12/20(日)～24(木)'],
+    [{ abbreviation: 'month', format: 'japanese' }, '令和8年12月20日(日)～24日(木)'],
   ]) {
     const text = formatResult(range, settings, { ...dateLabel, ...options });
     assert.equal(text, value);
@@ -127,7 +127,7 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
   const unknown = parseInput('2027/12/31 ～ 2028/01/05', settings);
   assert.equal(unknown.businessDays, null);
   assert.equal(formatResult(unknown, settings, { ...dateLabel, withBusinessDays: true }),
-    '2027/12/31(金) ～ 2028/01/05(水)');
+    '2027/12/31(金)～2028/01/05(水)');
   assert.throws(() => parseInput('2027/12/31 ～ 2028/01/05 [3営業日]', settings), /確認できません/);
 });
 
@@ -141,9 +141,9 @@ test('組織の指定、祝日、土日の色・注記・営業日の優先順�
   const options = { ...dateLabel, replaceWeekday: true, abbreviation: 'month' };
   const range = parseInput('2026/12/20(日) ～ 23(水)', custom);
   assert.equal(range.businessDays, 3);
-  assert.equal(formatResult(range, custom, options), '2026/12/20(日) ～ 23(休)');
-  assert.equal(formatResult(range, custom, { ...options, replaceWeekday: false }), '2026/12/20(日) ～ 23(水)');
-  assert.equal(formatResult(range, custom, { ...options, withWeekday: false }), '2026/12/20 ～ 23');
+  assert.equal(formatResult(range, custom, options), '2026/12/20(日)～23(休)');
+  assert.equal(formatResult(range, custom, { ...options, replaceWeekday: false }), '2026/12/20(日)～23(水)');
+  assert.equal(formatResult(range, custom, { ...options, withWeekday: false }), '2026/12/20～23');
   assert.deepEqual(parseInput('2026/12/20(日) ～ 23(休)', custom), range);
   assert.throws(() => parseInput('2026/12/23(休)', settings), /登録されていません/);
   assert.throws(() => parseInput('2026/12/23(祝)', custom), /祝日・休日ではありません/);
@@ -155,7 +155,7 @@ test('組織の指定、祝日、土日の色・注記・営業日の優先順�
   const openRange = parseInput('2026/01/01(祝) ～ 01(祝)', openHoliday);
   assert.equal(openRange.businessDays, 1);
   assert.equal(calendarDay(openRange.start, openHoliday).color, '');
-  assert.equal(formatResult(openRange, openHoliday, options), '2026/01/01(木) ～ 01(木)');
+  assert.equal(formatResult(openRange, openHoliday, options), '2026/01/01(木)～01(木)');
   const saturday = parseInput('2026/12/26', settings).start;
   assert.equal(calendarDay(saturday, settings).color, 'blue');
   assert.equal(calendarDay(saturday, custom).color, 'red');

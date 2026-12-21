@@ -188,7 +188,7 @@ export function formatResult({ start, end, businessDays }, settings, options) {
   const omitYear = abbreviation !== 'none' && sameYear && sameEra;
   const omitMonth = omitYear && abbreviation === 'month' && start.getUTCMonth() === end.getUTCMonth();
   const suffix = withBusinessDays && businessDays !== null ? ` [${businessDays}営業日]` : '';
-  const separator = format === 'compact' ? '-' : ' ～ ';
+  const separator = format === 'compact' ? '-' : '～';
   return `${first}${separator}${formatDate(end, omitYear, omitMonth)}${suffix}`;
 }
 

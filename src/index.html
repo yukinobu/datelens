@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>DateLens</title>
+  <title>DateLens - 日付変換と営業日カレンダー</title>
   <!-- 組織の休業日と臨時営業日の設定
     下の JSON の "closed" に休業日、"open" に臨時営業日を登録します。
     実在する日付を西暦4桁、月日各2桁の "YYYY-MM-DD" で書き、空でない表示名を指定します。
@@ -47,11 +47,8 @@
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; }
     main { max-width: 1190px; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
-    header { margin-bottom: 1.5rem; }
-    h1, h2, p { margin: 0; }
-    h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.055em; line-height: 1.1; }
+    h2, p { margin: 0; }
     h2 { font-size: 1.1rem; }
-    header p { color: var(--muted); margin-top: .5rem; }
     .layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.25rem; align-items: start; }
     .panel { background: white; border: 1px solid var(--border); border-radius: 1.25rem; padding: clamp(.875rem, 3vw, 1.625rem); }
     .converter, .controls { display: grid; gap: 1rem; }
@@ -133,10 +130,6 @@
 </head>
 <body>
   <main>
-    <header id="intro">
-      <h1>DateLens</h1>
-      <p>日付変換と営業日カレンダー</p>
-    </header>
     <div class="layout">
       <section class="panel converter" aria-label="日付変換">
         <div class="field">
@@ -208,12 +201,11 @@
         <p class="calendar-help">日付を選ぶか、開始日から終了日までドラッグしてください。前月・翌月ボタンにドラッグしたまま重ねると月を移動できます。</p>
       </section>
     </div>
-    <noscript>DateLens を使うには JavaScript を有効にしてください。</noscript>
+    <noscript>このページを使うには JavaScript を有効にしてください。</noscript>
   </main>
   <script type="module">
 <!-- DATE -->
 
-const intro = document.getElementById('intro');
 const input = document.getElementById('input');
 const error = document.getElementById('error');
 const weekday = document.getElementById('weekday');
@@ -436,7 +428,7 @@ function moveDrag(event) {
 }
 
 function endDrag(button) {
-  const { pointer, anchor, origin, hideIntro } = drag;
+  const { pointer, anchor, origin } = drag;
   drag = undefined;
   clearTimeout(monthTimer);
   if (days.hasPointerCapture(pointer)) days.releasePointerCapture(pointer);
@@ -446,7 +438,6 @@ function endDrag(button) {
   } else {
     showMonth(origin);
   }
-  if (hideIntro) intro.hidden = true;
 }
 
 async function copyResult(row) {
@@ -482,11 +473,6 @@ function readConfig(id) {
     throw new Error(`${id}のJSONを読み込めません。カンマや引用符を確認してください。`);
   }
 }
-
-setTimeout(() => {
-  if (drag) drag.hideIntro = true;
-  else intro.hidden = true;
-}, 3000);
 
 try {
   const organization = readConfig('organization');

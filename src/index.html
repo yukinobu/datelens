@@ -73,9 +73,11 @@
     .error:empty, .copy-status:empty { display: none; }
     [aria-invalid="true"] { border-color: var(--red); }
     .result { background: #f7f5fc; border-radius: .75rem; padding: .9rem; }
+    .result-head { display: flex; align-items: baseline; gap: .65rem; }
+    .result-head h2 { flex: none; }
     .result-list { display: grid; gap: .75rem; margin-top: .65rem; }
     .result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; }
-    .result-row label, .result-row .error { grid-column: 1 / -1; font-size: .85rem; }
+    .result-row .error { grid-column: 1 / -1; font-size: .85rem; }
     .result-row textarea { font-variant-numeric: tabular-nums; }
     button { cursor: pointer; border-radius: .55rem; border: 1px solid var(--border); background: white; padding: .48rem .7rem; }
     button:hover:not(:disabled) { background: #f0ebff; }
@@ -91,7 +93,6 @@
     .copied .copy-icon::after { display: none; }
     .copy-status, .business { color: var(--muted); font-size: .9rem; }
     .copy-status { margin-top: .55rem; }
-    .business { margin-top: .4rem; }
     .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .calendar-head h2 { text-align: center; }
     .month-button { min-width: 2.65rem; min-height: 2.65rem; }
@@ -130,7 +131,7 @@
 </head>
 <body>
   <main>
-    <header>
+    <header id="intro">
       <h1>DateLens</h1>
       <p>日付変換と営業日カレンダー</p>
     </header>
@@ -158,27 +159,25 @@
           </div>
         </div>
         <section class="result" aria-labelledby="result-heading">
-          <h2 id="result-heading">変換結果</h2>
-          <p id="business" class="business" aria-live="polite" hidden></p>
+          <div class="result-head">
+            <h2 id="result-heading">変換結果</h2>
+            <p id="business" class="business" aria-live="polite" hidden></p>
+          </div>
           <div class="result-list">
             <div class="result-row" data-format="slash">
-              <label for="output-slash">西暦・スラッシュ区切り</label>
-              <textarea id="output-slash" rows="1" readonly></textarea>
+              <textarea id="output-slash" rows="1" aria-label="西暦・スラッシュ区切り" readonly></textarea>
               <button class="copy" type="button" aria-label="西暦・スラッシュ区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
             </div>
             <div class="result-row" data-format="hyphen">
-              <label for="output-hyphen">西暦・ハイフン区切り</label>
-              <textarea id="output-hyphen" rows="1" readonly></textarea>
+              <textarea id="output-hyphen" rows="1" aria-label="西暦・ハイフン区切り" readonly></textarea>
               <button class="copy" type="button" aria-label="西暦・ハイフン区切りをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
             </div>
             <div class="result-row" data-format="compact">
-              <label for="output-compact">西暦・区切りなし（YYYYMMDD）</label>
-              <textarea id="output-compact" rows="1" readonly></textarea>
+              <textarea id="output-compact" rows="1" aria-label="西暦・区切りなし（YYYYMMDD）" readonly></textarea>
               <button class="copy" type="button" aria-label="西暦・区切りなしをコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
             </div>
             <div class="result-row" data-format="japanese">
-              <label for="output-japanese">和暦</label>
-              <textarea id="output-japanese" rows="1" aria-describedby="japanese-error" readonly></textarea>
+              <textarea id="output-japanese" rows="1" aria-label="和暦" aria-describedby="japanese-error" readonly></textarea>
               <button class="copy" type="button" aria-label="和暦をコピー" title="コピー" disabled><span class="copy-icon" aria-hidden="true"></span></button>
               <p id="japanese-error" class="error" role="status"></p>
             </div>
@@ -212,6 +211,7 @@
   <script type="module">
 <!-- DATE -->
 
+const intro = document.getElementById('intro');
 const input = document.getElementById('input');
 const error = document.getElementById('error');
 const weekday = document.getElementById('weekday');
@@ -434,7 +434,7 @@ function moveDrag(event) {
 }
 
 function endDrag(button) {
-  const { pointer, anchor, origin } = drag;
+  const { pointer, anchor, origin, hideIntro } = drag;
   drag = undefined;
   clearTimeout(monthTimer);
   if (days.hasPointerCapture(pointer)) days.releasePointerCapture(pointer);
@@ -444,6 +444,7 @@ function endDrag(button) {
   } else {
     showMonth(origin);
   }
+  if (hideIntro) intro.hidden = true;
 }
 
 async function copyResult(row) {
@@ -479,6 +480,11 @@ function readConfig(id) {
     throw new Error(`${id}のJSONを読み込めません。カンマや引用符を確認してください。`);
   }
 }
+
+setTimeout(() => {
+  if (drag) drag.hideIntro = true;
+  else intro.hidden = true;
+}, 3000);
 
 try {
   const organization = readConfig('organization');

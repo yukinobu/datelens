@@ -57,12 +57,14 @@
     .converter, .controls { display: grid; gap: 1rem; }
     .controls { gap: .8rem; }
     .field { display: grid; gap: .35rem; }
+    .period-format { grid-template-columns: auto minmax(0, 1fr); align-items: center; font-size: .875rem; }
     label, .field-heading { font-weight: 650; }
     textarea, select, button { font: inherit; color: inherit; }
     textarea, select {
       width: 100%; border: 1px solid #a6a0b9; border-radius: .55rem; padding: .65rem .75rem;
       background: white; line-height: 1.5;
     }
+    .period-format select { padding-inline: .125rem; }
     textarea { resize: none; overflow-y: hidden; }
     #input { max-height: 11rem; }
     textarea::placeholder { color: var(--muted); }
@@ -147,7 +149,7 @@
           <label class="check"><input type="checkbox" id="weekday" checked>曜日を付ける</label>
           <label class="check"><input type="checkbox" id="replace" checked>祝日・休業日は曜日を『祝』『休』に置き換える</label>
           <div class="controls" id="period-options" hidden>
-            <div class="field">
+            <div class="field period-format">
               <label for="abbreviation">終了日の表し方</label>
               <select id="abbreviation">
                 <option value="none">年月日をすべて表示</option>

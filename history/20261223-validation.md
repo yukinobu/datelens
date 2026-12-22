@@ -34,3 +34,13 @@ Playwright で配布用 HTML をオフラインで開いた。タイトルと副
 | `node --test` と `node --test --test-isolation=none` | 3ファイル・10件すべて成功 |
 | `node build.mjs` | `dist/datelens.html` を生成。SHA-256 は `dd4b8fb81d7bf54706783838778905ce2dc77cbea57b69dd10fab24f3eba9dde` |
 | Playwright で配布用 HTML をオフラインで開く | 幅320・781・1280pxでラベルとドロップダウンが横に並び、3つの選択肢で出力が更新された。単日では非表示。320pxでは行幅258pxに対し、全角文字を1文字14pxとして見積もった必要幅は約256px。外部リクエストは0件 |
+
+## タブだけにタイトルを表示する変更の初回確認
+
+- 検証日時は2026-12-23(水) 08:23 JST。DateLens のバージョンは未採番。
+- 対象は `feat: [AI]終了日の表し方をドロップダウンと同じ行に置く`（AuthorDate `2026-12-23T08:20:05+09:00`、補助情報 `b0ef51d`）にタイトルの変更を加えた作業ツリー。
+- 検証環境は Ubuntu 24.04.5 LTS、Node.js v26.15.1、ヘッドレス Chromium 158.0.8127.0。
+
+`node --test` と `node --test --test-isolation=none` は成功。`node build.mjs` で生成した配布用 HTML の SHA-256 は `27c2d82a2a8a1203af8d458d07a96ca817f4f3b3173fd9bc0fe8ea3bd57f9b4a`。
+
+Playwright で幅320pxの確認に成功。幅781pxでは、CSS の余白31.24pxと描画上の位置31.234375pxを厳密比較したアサーションが失敗した。サブピクセルの丸めを考慮して再検証する。

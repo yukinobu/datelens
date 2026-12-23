@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
   <title>DateLens - 日付変換と営業日カレンダー</title>
   <!-- 組織の休業日と臨時営業日の設定
     下の JSON の "closed" に休業日、"open" に臨時営業日を登録します。
@@ -30,6 +30,7 @@
   <script type="application/json" id="holidays">
 <!-- HOLIDAYS -->
   </script>
+  <link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,ICON_BASE64">
   <style>
     :root {
       color-scheme: light;

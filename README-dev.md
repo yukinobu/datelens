@@ -17,10 +17,11 @@ node build.mjs
 | --- | --- |
 | `src/index.html` | 画面、スタイル、入力とカレンダー表示の処理 |
 | `src/date.mjs` | 日付の解析、書式変換、祝日判定、営業日数の計算 |
+| `src/icon.png` | ブラウザーとアプリ用の192×192ピクセルのカレンダーアイコン |
 | `data/organization.json` | 組織の休業日と臨時営業日。初期値は `{"closed": {}, "open": {}}` |
 | `data/holidays.json` | 年別の日本の祝日・休日 |
 | `update-holidays.mjs` | 内閣府の CSV から `data/holidays.json` を生成する |
-| `build.mjs` | 設定を検証し、JSON と日付処理を HTML に埋め込む |
+| `build.mjs` | 設定を検証し、JSON、日付処理、アイコンを HTML に埋め込む |
 | `test/build.test.mjs` | 一時ディレクトリでビルドし、配布用 HTML の CSP と外部参照を静的に検査するテスト |
 | `test/date.test.mjs` | `node:test` で日付処理を検証するテスト |
 | `test/update-holidays.test.mjs` | 祝日CSVの読み込みと更新失敗時のファイル保持を検証するテスト |
@@ -32,6 +33,7 @@ node build.mjs
 - HTML の冒頭に `<script type="application/json">` を2つ置き、`id="organization"`、`id="holidays"` の順に、直接編集しやすいよう整形した JSON を埋め込みます。
 - 設定内の `<` は埋め込み時に `\u003c` に変換し、名称に `</script>` が含まれても設定欄が途中で閉じないようにします。画面に名称を表示するときは `textContent` を使います。
 - `src/date.mjs` は画面処理と同じインラインのモジュールに埋め込みます。`file://` で動くよう、実行時に別ファイルを読み込みません。
+- favicon は `src/icon.png` をデータ URL にして設定欄の後ろに埋め込みます。CSP の `img-src` は `data:` だけを許可します。
 - 配布用 HTML は外部と通信しません。Content Security Policy でも外部リソースの読み込みと通信を禁止します。
 - 自動テストでは、生成した HTML の CSP と、タグの属性や CSS に外部参照がないことを確認します。画面操作中のリクエストは、下記のブラウザーでの手順で確認します。
 

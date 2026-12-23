@@ -69,7 +69,7 @@
     .check { display: flex; align-items: start; gap: .55rem; font-weight: 450; line-height: 1.5; }
     input[type="checkbox"] { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; margin: .17rem 0 0; flex: none; }
     .error { color: var(--red); font-size: .9rem; overflow-wrap: anywhere; }
-    .error:empty, .copy-status:empty { display: none; }
+    .error:empty { display: none; }
     [aria-invalid="true"] { border-color: var(--red); }
     .result { background: #f7f5fc; border-radius: .75rem; padding: .9rem; }
     .result-head { display: flex; align-items: baseline; gap: .65rem; }
@@ -92,6 +92,10 @@
     .copied .copy-icon::after { display: none; }
     .copy-status, .business { color: var(--muted); font-size: .9rem; }
     .copy-status { margin-top: .55rem; }
+    .copy-status:not(.copy-failed) {
+      position: absolute; width: 1px; height: 1px; margin: 0;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
     .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .calendar-head h2 { text-align: center; }
     .month-button { min-width: 2.65rem; min-height: 2.65rem; }
@@ -122,6 +126,8 @@
     .legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .95rem; font-size: .78rem; color: var(--muted); }
     .legend .selected { background: var(--selection); border-radius: .25rem; padding: 0 .3rem; color: #402579; }
     .calendar-help { margin-top: .6rem; font-size: .8rem; color: var(--muted); }
+    .calendar-help summary { cursor: pointer; }
+    .calendar-help p { margin-top: .35rem; }
     [hidden] { display: none !important; }
     @media (max-width: 780px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -198,7 +204,10 @@
           <tbody id="days"></tbody>
         </table>
         <p class="legend"><span class="selected">選択した日付・期間</span><span class="red">日曜・祝日・休業日</span><span class="blue">土曜</span></p>
-        <p class="calendar-help">日付を選ぶか、開始日から終了日までドラッグしてください。前月・翌月ボタンにドラッグしたまま重ねると月を移動できます。</p>
+        <details class="calendar-help">
+          <summary>日付を選択・期間をドラッグ（使い方）</summary>
+          <p>月をまたぐときは、ドラッグしたまま前月・翌月ボタンに約0.5秒重ねます。</p>
+        </details>
       </section>
     </div>
     <noscript>このページを使うには JavaScript を有効にしてください。</noscript>
@@ -244,11 +253,12 @@ function renderCalendar() {
   const month = visibleMonth.getUTCMonth() + 1;
   const firstWeekday = visibleMonth.getUTCDay();
   const lastDate = civilDate(year, month + 1, 0).getUTCDate();
+  const weekCount = Math.ceil((firstWeekday + lastDate) / 7);
   monthHeading.textContent = `${year}年${month}月`;
   previous.disabled = year === 1 && month === 1;
   next.disabled = year === 9999 && month === 12;
   days.replaceChildren();
-  for (let row = 0; row < 6; row++) {
+  for (let row = 0; row < weekCount; row++) {
     const week = days.insertRow();
     for (let column = 0; column < 7; column++) {
       const cell = week.insertCell();
@@ -313,6 +323,7 @@ function showMonth(day) {
 function renderResult() {
   resultRevision++;
   copyStatus.textContent = '';
+  copyStatus.classList.remove('copy-failed');
   replace.disabled = !weekday.checked;
   periodOptions.hidden = !selection?.end;
   business.hidden = !selection?.end;
@@ -458,10 +469,11 @@ async function copyResult(row) {
     }
   }
   if (resultRevision !== revision) return;
+  copyStatus.classList.toggle('copy-failed', !copied);
   copyStatus.textContent = copied ? 'コピーしました。' : '選択した変換結果を手動でコピーしてください。';
+  clearTimeout(row.copyTimer);
+  row.copy.classList.toggle('copied', copied);
   if (copied) {
-    clearTimeout(row.copyTimer);
-    row.copy.classList.add('copied');
     row.copyTimer = setTimeout(() => row.copy.classList.remove('copied'), 1500);
   }
 }

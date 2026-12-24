@@ -119,6 +119,11 @@
     td.start, td.end { box-shadow: inset 0 0 0 2px #8863d2; font-weight: 700; }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
+    @media (prefers-contrast: no-preference) {
+      td:not(.selected) .adjacent-month:not(:hover, :focus-visible) {
+        color: color-mix(in srgb, currentColor 16%, white);
+      }
+    }
     .today-label {
       justify-self: center; padding: 0 .25em; border-radius: .3rem;
       color: white; background: #126451; font-size: .75rem; font-weight: 700;
@@ -207,7 +212,7 @@
         <p class="legend"><span class="selected">選択した日付・期間</span><span class="red">日曜・祝日・休業日</span><span class="blue">土曜</span></p>
         <details class="calendar-help">
           <summary>日付を選択・期間をドラッグ（使い方）</summary>
-          <p>月をまたぐときは、ドラッグしたまま前月・翌月ボタンに約0.5秒重ねます。</p>
+          <p>薄い色の日付を選ぶか、ドラッグで触れると、その月に移動します。前月・翌月ボタンに約0.5秒重ねても移動できます。</p>
         </details>
       </section>
     </div>
@@ -263,21 +268,23 @@ function renderCalendar() {
     const week = days.insertRow();
     for (let column = 0; column < 7; column++) {
       const cell = week.insertCell();
-      const number = row * 7 + column + 1 - firstWeekday;
-      if (number < 1 || number > lastDate) continue;
-      const day = civilDate(year, month, number);
+      const day = civilDate(year, month, row * 7 + column + 1 - firstWeekday);
+      const dayYear = day.getUTCFullYear();
+      const dayMonth = day.getUTCMonth() + 1;
+      if (dayYear < 1 || dayYear > 9999) continue;
       const info = calendarDay(day, settings);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'calendar-day';
+      if (dayMonth !== month) button.classList.add('adjacent-month');
       button.dataset.date = dateKey(day);
       const dayNumber = document.createElement('span');
       dayNumber.className = 'day-number';
-      dayNumber.textContent = number;
+      dayNumber.textContent = day.getUTCDate();
       button.append(dayNumber);
       if (info.color) cell.classList.add(info.color);
       button.setAttribute('aria-label', [
-        `${year}年${month}月${number}日 ${weekdays[day.getUTCDay()]}曜日`,
+        `${dayYear}年${dayMonth}月${day.getUTCDate()}日 ${weekdays[day.getUTCDay()]}曜日`,
         info.name,
       ].filter(Boolean).join('、'));
       if (day.getTime() === today.getTime()) {
@@ -396,6 +403,24 @@ function selectCalendarDates(anchor, day) {
   readInput(false);
 }
 
+function confirmCalendarDay(button, anchor) {
+  const date = button.dataset.date;
+  const day = new Date(date);
+  if (button.classList.contains('adjacent-month')) showMonth(day);
+  selectCalendarDates(anchor ?? +day, +day);
+  days.querySelector(`[data-date="${date}"]`).focus({ preventScroll: true });
+}
+
+function previewDragDay(button, day) {
+  drag.end = day;
+  if (button.classList.contains('adjacent-month')) {
+    drag.enteredCell = button.getBoundingClientRect();
+    showMonth(new Date(day));
+  } else {
+    renderSelection();
+  }
+}
+
 function beginDrag(event) {
   const button = event.target.closest('.calendar-day');
   if (!button || event.button !== 0 || !event.isPrimary || drag) return;
@@ -405,26 +430,32 @@ function beginDrag(event) {
   drag = {
     pointer: event.pointerId,
     anchor: event.shiftKey && selection ? +selection.start : day,
-    end: day,
     origin: visibleMonth,
     arrow: null,
   };
   days.setPointerCapture(event.pointerId);
-  renderSelection();
+  previewDragDay(button, day);
 }
 
 function dragTarget(event) {
+  // Keep the date under the pointer when a month change moves its cell.
+  const { clientX, clientY } = event;
+  const cell = drag.enteredCell;
+  if (cell && clientX >= cell.left && clientX < cell.right && clientY >= cell.top && clientY < cell.bottom) {
+    return days.querySelector(`[data-date="${dateKey(new Date(drag.end))}"]`);
+  }
+  drag.enteredCell = undefined;
   // Pointer capture keeps the events on the calendar even when the pointer is over a month button.
-  return document.elementFromPoint(event.clientX, event.clientY);
+  return document.elementFromPoint(clientX, clientY);
 }
 
 function moveDrag(event) {
   if (drag?.pointer !== event.pointerId) return;
   const target = dragTarget(event);
-  const day = target?.closest('.calendar-day');
-  if (day && +new Date(day.dataset.date) !== drag.end) {
-    drag.end = +new Date(day.dataset.date);
-    renderSelection();
+  const button = target?.closest('.calendar-day');
+  if (button) {
+    const day = +new Date(button.dataset.date);
+    if (day !== drag.end) previewDragDay(button, day);
   }
   const arrow = target?.closest('.month-button') ?? null;
   if (arrow === drag.arrow) return;
@@ -445,8 +476,7 @@ function endDrag(button) {
   clearTimeout(monthTimer);
   if (days.hasPointerCapture(pointer)) days.releasePointerCapture(pointer);
   if (button) {
-    selectCalendarDates(anchor, +new Date(button.dataset.date));
-    button.focus({ preventScroll: true });
+    confirmCalendarDay(button, anchor);
   } else {
     showMonth(origin);
   }
@@ -522,8 +552,7 @@ try {
   days.addEventListener('click', (event) => {
     const button = event.target.closest('.calendar-day');
     if (!button || event.detail !== 0) return;
-    const day = +new Date(button.dataset.date);
-    selectCalendarDates(event.shiftKey && selection ? +selection.start : day, day);
+    confirmCalendarDay(button, event.shiftKey && selection ? +selection.start : undefined);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && drag) endDrag();

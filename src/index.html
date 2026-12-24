@@ -213,6 +213,7 @@
         <details class="calendar-help">
           <summary>日付を選択・期間をドラッグ（使い方）</summary>
           <p>薄い色の日付を選ぶか、ドラッグで触れると、その月に移動します。前月・翌月ボタンに約0.5秒重ねても移動できます。</p>
+          <p>ドラッグで月が切り替わったあとは、次の切り替えまで約2秒空きます。</p>
         </details>
       </section>
     </div>
@@ -411,11 +412,16 @@ function confirmCalendarDay(button, anchor) {
   days.querySelector(`[data-date="${date}"]`).focus({ preventScroll: true });
 }
 
+function showDragMonth(day) {
+  showMonth(day);
+  drag.nextMonthChangeAt = performance.now() + 2000;
+}
+
 function previewDragDay(button, day) {
   drag.end = day;
   if (button.classList.contains('adjacent-month')) {
     drag.enteredCell = button.getBoundingClientRect();
-    showMonth(new Date(day));
+    showDragMonth(new Date(day));
   } else {
     renderSelection();
   }
@@ -432,21 +438,25 @@ function beginDrag(event) {
     anchor: event.shiftKey && selection ? +selection.start : day,
     origin: visibleMonth,
     arrow: null,
+    nextMonthChangeAt: 0,
   };
   days.setPointerCapture(event.pointerId);
   previewDragDay(button, day);
 }
 
 function dragTarget(event) {
-  // Keep the date under the pointer when a month change moves its cell.
   const { clientX, clientY } = event;
   const cell = drag.enteredCell;
-  if (cell && clientX >= cell.left && clientX < cell.right && clientY >= cell.top && clientY < cell.bottom) {
+  const overEnteredCell = cell && clientX >= cell.left && clientX < cell.right && clientY >= cell.top && clientY < cell.bottom;
+  if (!overEnteredCell) drag.enteredCell = undefined;
+  // Pointer capture keeps the events on the calendar even when the pointer is over a month button.
+  const target = document.elementFromPoint(clientX, clientY);
+  const waitingOnAdjacentDay = performance.now() < drag.nextMonthChangeAt && target?.closest('.adjacent-month');
+  // Redrawing can put another month's date under the pointer.
+  if (overEnteredCell || waitingOnAdjacentDay) {
     return days.querySelector(`[data-date="${dateKey(new Date(drag.end))}"]`);
   }
-  drag.enteredCell = undefined;
-  // Pointer capture keeps the events on the calendar even when the pointer is over a month button.
-  return document.elementFromPoint(clientX, clientY);
+  return target;
 }
 
 function moveDrag(event) {
@@ -462,12 +472,13 @@ function moveDrag(event) {
   clearTimeout(monthTimer);
   drag.arrow = arrow;
   if (!arrow || arrow.disabled) return;
+  const delay = Math.max(500, drag.nextMonthChangeAt - performance.now());
   monthTimer = setTimeout(() => {
     const direction = arrow === previous ? -1 : 1;
     const month = civilDate(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1 + direction, 1);
     drag.end = direction === 1 ? +month : +civilDate(month.getUTCFullYear(), month.getUTCMonth() + 2, 0);
-    showMonth(month);
-  }, 500);
+    showDragMonth(month);
+  }, delay);
 }
 
 function endDrag(button) {

@@ -119,10 +119,11 @@
     td.start, td.end { box-shadow: inset 0 0 0 2px #8863d2; font-weight: 700; }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
-    .adjacent-month { color: #777184; }
-    .red .adjacent-month { color: #a26070; }
-    .blue .adjacent-month { color: #6a7496; }
-    .adjacent-month:hover, .adjacent-month:focus-visible, .selected .adjacent-month { color: inherit; }
+    @media (prefers-contrast: no-preference) {
+      td:not(.selected) .adjacent-month:not(:hover, :focus-visible) {
+        color: color-mix(in srgb, currentColor 16%, white);
+      }
+    }
     .today-label {
       justify-self: center; padding: 0 .25em; border-radius: .3rem;
       color: white; background: #126451; font-size: .75rem; font-weight: 700;

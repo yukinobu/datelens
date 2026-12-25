@@ -166,12 +166,16 @@ export function formatResult({ start, end, businessDays }, settings, options) {
   function formatDate(day, omitYear = false, omitMonth = false) {
     const [year, month, date] = dateKey(day).split('-');
     let value;
-    if (format === 'japanese') {
-      const era = eraOf(day);
-      if (!era) throw new Error('和暦への変換は1873/01/01(水)以降に対応しています。');
-      const [name, firstYear] = era;
-      const eraYear = Number(year) - firstYear + 1;
-      value = (omitYear ? '' : `${name}${eraYear === 1 ? '元' : eraYear}年`) +
+    if (format === 'japanese' || format === 'gregorian-kanji') {
+      let yearLabel = year;
+      if (format === 'japanese') {
+        const era = eraOf(day);
+        if (!era) throw new Error('和暦への変換は1873/01/01(水)以降に対応しています。');
+        const [name, firstYear] = era;
+        const eraYear = Number(year) - firstYear + 1;
+        yearLabel = `${name}${eraYear === 1 ? '元' : eraYear}`;
+      }
+      value = (omitYear ? '' : `${yearLabel}年`) +
         (omitMonth ? '' : `${Number(month)}月`) + `${Number(date)}日`;
     } else {
       value = [!omitYear && year, !omitMonth && month, date].filter(Boolean)

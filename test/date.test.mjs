@@ -118,6 +118,9 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
     [{ abbreviation: 'month', format: 'compact' }, '20261220(日)-24(木)'],
     [{ abbreviation: 'month' }, '2026/12/20(日)～24(木)'],
     [{ abbreviation: 'month', format: 'japanese' }, '令和8年12月20日(日)～24日(木)'],
+    [{ abbreviation: 'none', format: 'gregorian-kanji', withWeekday: false }, '2026年12月20日～2026年12月24日'],
+    [{ abbreviation: 'year', format: 'gregorian-kanji', withBusinessDays: true }, '2026年12月20日(日)～12月24日(木) [4営業日]'],
+    [{ abbreviation: 'month', format: 'gregorian-kanji' }, '2026年12月20日(日)～24日(木)'],
   ]) {
     const text = formatResult(range, settings, { ...dateLabel, ...options });
     assert.equal(text, value);
@@ -129,6 +132,20 @@ test('範囲を含めて営業日を数え、終了日の省略と日数注記�
   assert.equal(formatResult(unknown, settings, { ...dateLabel, withBusinessDays: true }),
     '2027/12/31(金)～2028/01/05(水)');
   assert.throws(() => parseInput('2027/12/31 ～ 2028/01/05 [3営業日]', settings), /確認できません/);
+});
+
+test('西暦の年月日表記を出力し、再入力できる', () => {
+  const options = { ...dateLabel, format: 'gregorian-kanji', replaceWeekday: true };
+  for (const [input, expected] of [
+    ['令和8年12月25日(金)', '2026年12月25日(金)'],
+    ['2026/01/01(木)', '2026年1月1日(祝)'],
+    ['0001/01/01', '0001年1月1日(月)'],
+  ]) {
+    const result = parseInput(input, settings, today);
+    const text = formatResult(result, settings, options);
+    assert.equal(text, expected);
+    assert.deepEqual(parseInput(text, settings, today), result);
+  }
 });
 
 test('組織の指定、祝日、土日の色・注記・営業日の優先順位を保つ', () => {
